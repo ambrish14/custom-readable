@@ -28,11 +28,24 @@ class FileReadStream extends Readable {
       if (err) {
         return this.destroy(err);
       }
-      this.push(Buffer.from("string"));
+
+      // null is to indicate the end of the stream
+      this.push(bytesRead > 0 ? buff.subarray(0, bytesRead) : null);
     });
+  }
+  _destroy(error, callback) {
+    if (this.fd) {
+      fs.close(this.fd, (err) => callback(err || error));
+    }
   }
 }
 
 const stream = new FileReadStream({ fileName: "text.txt" });
 
-stream.on("data", () => {});
+stream.on("data", (chunk) => {
+  console.log(chunk.toString("utf-8"));
+});
+
+stream.on("end", () => {
+  console.log("Stream is done reading ");
+});
